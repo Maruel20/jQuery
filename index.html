@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AJAX Dashboard - Ingeniería de Sistemas</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+ <style>
+    :root {
+      --indigo: #3f51b5;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji"; color: var(--text); margin: 0; background: #fafafa; }
+    header { padding: 24px 16px; text-align: center; background: white; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0; font-size: 1.5rem; }
+
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+
+    .controls { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin-bottom: 16px; }
+    .controls input[type="text"] { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; outline: none; width: 100%; }
+    .controls button { cursor: pointer; border: 0; border-radius: 10px; padding: 10px 14px; background: var(--indigo); color: #fff; font-weight: 600; }
+    .controls button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .loading { color: var(--indigo); font-weight: 700; margin: 12px 0; }
+    .hidden { display: none; }
+
+    table { width: 100%; border-collapse: collapse; background: white; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    thead th { background: var(--indigo); color: #fff; text-align: left; padding: 12px; font-weight: 700; }
+    tbody td { border-top: 1px solid var(--border); padding: 12px; vertical-align: top; }
+    tbody tr:hover { background: #f9fafb; }
+    caption { text-align: left; padding: 8px 0; color: var(--muted); }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dashboard de Usuarios (Carga AJAX)</h1>
+  </header>
+
+  <main class="container">
+    <section class="controls" aria-label="Controles de datos">
+      <label class="sr-only" for="filter">Filtrar</label>
+      <input id="filter" type="text" placeholder="Filtrar por nombre, email o ciudad" autocomplete="off" />
+      <button id="reload-btn" type="button" title="Recargar datos">Recargar</button>
+    </section>
+
+    <div id="loading-spinner" class="loading">Cargando datos. Por favor espere...</div>
+
+    <table id="user-table" class="hidden" aria-describedby="table-caption">
+      <caption id="table-caption">Listado dinámico desde JSONPlaceholder</caption>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Nombre Completo</th>
+          <th scope="col">Email</th>
+          <th scope="col">Ciudad</th>
+        </tr>
+      </thead>
+      <tbody id="user-data-body"></tbody>
+    </table>
+  </main>
+  <script>
+    $(function() {
+      var API_URL = 'https://jsonplaceholder.typicode.com/users';
+      var $spinner = $('#loading-spinner');
+      var $table = $('#user-table');
+      var $tbody = $('#user-data-body');
+      var $reload = $('#reload-btn');
+      var $filter = $('#filter');
+      var filterTimer = null;
+
+      function setLoading(state) {
+        if (state) {
+          $spinner.show();
+          $table.addClass('hidden');
+        } else {
+          $spinner.hide();
+          $table.removeClass('hidden');
+        }
+      }
+
+      function fetchData() {
+        setLoading(true);
+        $.ajax({
+          url: API_URL,
+          method: 'GET',
+          dataType: 'json',
+          success: function(data) {
+            populateTable(data);
+            setLoading(false);
+          },
+          error: function() {
+            $spinner.text('Error al cargar los datos. Intente nuevamente.');
+          }
+        });
+      }
+
+      function populateTable(data) {
+        $tbody.empty();
+        data.forEach(function(user) {
+          var row = `<tr>
+            <td>${user.id}</td>
+            <td>${user.name}</td>
+            <td>${user.email}</td>
+            <td>${user.address.city}</td>
+          </tr>`;
+          $tbody.append(row);
+        });
+      }
+
+      function filterTable() {
+        var query = $filter.val().toLowerCase();
+        $('#user-data-body tr').each(function() {
+          var name = $(this).find('td:nth-child(2)').text().toLowerCase();
+          var email = $(this).find('td:nth-child(3)').text().toLowerCase();
+          var city = $(this).find('td:nth-child(4)').text().toLowerCase();
+          if (name.includes(query) || email.includes(query) || city.includes(query)) {
+            $(this).show();
+          } else {
+            $(this).hide();
+          }
+        });
+      }
+
+      $reload.on('click', fetchData);
+
+      $filter.on('input', function() {
+        clearTimeout(filterTimer);
+        filterTimer = setTimeout(filterTable, 300);
+      });
+
+      // Initial data fetch
+      fetchData();
+    });
+    </script>
+</body>
+</html>
